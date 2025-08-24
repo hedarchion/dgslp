@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lesson Plan Generator</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap");
+
+    body {
+      font-family: "Inter", sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .controls {
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    textarea {
+      width: 100%;
+      height: 100px;
+      font-family: monospace;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-bottom: 40px;
+      background: #fff;
+    }
+
+    td {
+      border: 1px solid #000;
+      padding: 5px;
+      vertical-align: top;
+    }
+
+    .header {
+      background: #d9d9d9;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    input {
+      width: 95%;
+      border: none;
+      font-family: "Inter", sans-serif;
+      font-size: 10pt;
+    }
+
+    input:focus {
+      outline: 1px solid #007bff;
+      background: #eef6ff;
+    }
+
+    .week-input {
+      text-align: center;
+      font-weight: bold;
+      background: #d9d9d9;
+      border: none;
+      width: 50px;
+    }
+
+    .page-break {
+      page-break-after: always;
+    }
+
+    .lesson-container {
+      margin-bottom: 50px;
+    }
+
+    button {
+      margin: 5px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Lesson Plan Generator</h1>
+
+  <div class="controls">
+    <input type="file" id="csvFile" accept=".csv" />
+    <br /><br />
+    <textarea id="csvText" placeholder="Or paste CSV here..."></textarea>
+    <br />
+    <button onclick="loadCSV()">Load CSV</button>
+    <button onclick="clearPlans()">Clear</button>
+    <button onclick="exportPlans()">Export</button>
+  </div>
+
+  <div id="plans"></div>
+
+  <script>
+    let lessonPlans = [];
+
+    function parseCSV(text) {
+      const rows = text.trim().split(/\r?\n/);
+      const headers = rows[0].split(",").map((h) => h.trim());
+      return rows.slice(1).map((row) => {
+        const values = row.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
+        let obj = {};
+        headers.forEach((h, i) => {
+          obj[h] = values[i] ? values[i].replace(/^"|"$/g, "") : "";
+        });
+        return obj;
+      });
+    }
+
+    function loadCSV() {
+      const fileInput = document.getElementById("csvFile");
+      const textInput = document.getElementById("csvText").value.trim();
+
+      if (fileInput.files.length > 0) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          lessonPlans = parseCSV(e.target.result);
+          renderPlans();
+        };
+        reader.readAsText(fileInput.files[0]);
+      } else if (textInput) {
+        lessonPlans = parseCSV(textInput);
+        renderPlans();
+      } else {
+        alert("Please upload or paste CSV data.");
+      }
+    }
+
+    function renderPlans() {
+      const container = document.getElementById("plans");
+      container.innerHTML = "";
+      lessonPlans.forEach((plan, index) => {
+        container.appendChild(generateLessonPlan(plan, index));
+      });
+    }
+
+    function generateLessonPlan(plan, index) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "lesson-container";
+      wrapper.innerHTML = `
+        <table>
+          <tr>
+            <td colspan="5" class="header">
+              DAILY LESSON PLAN<br>
+              WEEK <input class="week-input" value="${plan.week || ""}">
+            </td>
+          </tr>
+          <tr>
+            <td class="header">SUBJECT</td><td colspan="2"><input value="${plan.subject || ""}"></td>
+            <td class="header">CLASS</td><td><input value="${plan.class || ""}"></td>
+          </tr>
+          <tr>
+            <td class="header">DATE/DAY</td><td colspan="2"><input value="${plan.date || ""}"></td>
+            <td class="header">TIME</td><td><input value="${plan.time || ""}"></td>
+          </tr>
+          <tr><td class="header">TOPIC/THEME</td><td colspan="4"><input value="${plan.topic || ""}"></td></tr>
+          <tr><td class="header">CONTENT STANDARD</td><td colspan="4"><input value="${plan.cs || ""}"></td></tr>
+          <tr><td class="header">LEARNING STANDARD</td><td colspan="4"><input value="${plan.ls || ""}"></td></tr>
+          <tr>
+            <td class="header">LEARNING OBJECTIVES</td>
+            <td colspan="4">
+              By the end of the lesson, students should be able to:<br>
+              1. <input value="${plan.lo1 || ""}"><br>
+              2. <input value="${plan.lo2 || ""}">
+            </td>
+          </tr>
+          <tr>
+            <td class="header">TEACHING AND LEARNING ACTIVITIES (PDP)</td>
+            <td colspan="4">
+              1. <input value="${plan.pdp1 || ""}"><br>
+              2. <input value="${plan.pdp2 || ""}"><br>
+              3. <input value="${plan.pdp3 || ""}"><br>
+              4. <input value="${plan.pdp4 || ""}"><br>
+              5. <input value="${plan.pdp5 || ""}">
+            </td>
+          </tr>
+          <tr>
+            <td class="header">TEACHING AIDS (BBM)</td><td colspan="2"><input value="${plan.ta || ""}"></td>
+            <td class="header">CROSS-CURRICULAR ELEMENTS</td><td><input value="${plan.ccu || ""}"></td>
+          </tr>
+          <tr>
+            <td class="header">HIGHER ORDER THINKING SKILLS (HOTS)</td><td colspan="2"><input value="${plan.hots || ""}"></td>
+            <td class="header">ASSESSMENT</td><td><input value="${plan.assessment || ""}"></td>
+          </tr>
+          <tr>
+            <td class="header">REFLECTION</td>
+            <td colspan="4">
+              <input value="${plan.ref1 || ""}"> students achieved the learning objectives and completed the tasks.<br>
+              <input value="${plan.ref2 || ""}"> students did not achieve the learning objectives or complete the tasks.<br><br>
+              <b>Teaching and learning activities could not be conducted due to:</b><br>
+              ☐ School programmes ☐ Meeting/course ☐ Leave ☐ Sick leave<br>
+              ☐ Holiday/Public holiday ☐ Emergency leave ☐ Others:
+            </td>
+          </tr>
+        </table>
+      `;
+      return wrapper;
+    }
+
+    function clearPlans() {
+      document.getElementById("plans").innerHTML = "";
+      document.getElementById("csvText").value = "";
+      document.getElementById("csvFile").value = "";
+      lessonPlans = [];
+    }
+
+    function exportPlans() {
+      if (lessonPlans.length === 0) {
+        alert("No lesson plans to export.");
+        return;
+      }
+
+      // Convert inputs to plain text for export
+      const clone = document.getElementById("plans").cloneNode(true);
+      clone.querySelectorAll("input").forEach((input) => {
+        const span = document.createElement("span");
+        if (input.closest("td.header") && input.classList.contains("week-input")) {
+          // Week field stays centered
+          span.style.fontWeight = "bold";
+          span.textContent = input.value;
+        } else if (input.parentElement.parentElement.innerText.includes("REFLECTION")) {
+          // For ref1 and ref2 → replace with blank line
+          span.textContent = "_____";
+        } else {
+          span.textContent = input.value;
+        }
+        input.replaceWith(span);
+      });
+
+      const newWin = window.open("", "_blank");
+      newWin.document.write(`
+        <html>
+        <head>
+          <title>Exported Lesson Plans</title>
+          <style>
+            @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap");
+            body { font-family: "Inter", sans-serif; }
+            table { border-collapse: collapse; width: 100%; margin-bottom: 40px; }
+            td { border: 1px solid #000; padding: 5px; vertical-align: top; }
+            .header { background: #d9d9d9; font-weight: bold; text-align: center; }
+            .page-break { page-break-after: always; }
+          </style>
+        </head>
+        <body>
+          ${clone.innerHTML.replace(/<\/table>/g, "</table><div class='page-break'></div>")}
+          <script>window.print();<\/script>
+        </body>
+        </html>
+      `);
+      newWin.document.close();
+    }
+  </script>
+</body>
+</html>
